@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+.env
+
+# server move kit: secrets + player data, never commit
+server-backup
+
+# commercial song (no licence yet): keep out of the public repo
+promo/song-cut.m4a
+promo/kreo-glyde-promo.mp4

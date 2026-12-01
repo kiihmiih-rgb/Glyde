@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<!-- Made with the Bang Motion skill (Bang Tutorial, MIT, https://github.com/bangtutorial/bang-motion) -->
+<head>
+<meta charset="utf-8">
+<title>kreo presents glyde: typing contest promo</title>
+<!--
+  STYLE BRIEF (approved, see BRIEF.md)
+  Theme      : Kreo-hosted typing contest. fast, playful, competitive
+  Concept    : one run, shown fully (+ k-curve launch arc from "logo as stage")
+  Fingerprint: one run · 7 beats · keycap → typed line → k-curve launch → live WPM → hyperspace → rank columns → kreo end card
+               · opens on a single keypress · closes on logo + event line
+  Palette    : flame purple #9B4CE2 (sampled from Kreo banner) · charcoal #141318 (banner black, lifted) · gold #E6B54A (accent)
+  Type       : Unbounded 500/600 sentence case · JetBrains Mono for typed text
+  Emphasis   : the gold block cursor, nothing else
+  Signature  : text is typed on the beat (1 char per 1/8 note) with the gold cursor
+  BG motion  : parallax starfield + breathing blueprint grid; streaks only around the drop
+  BG surface : charcoal + purple flame glows drifting in two corners + live grain
+  Transitions: push-through into the keycap; cursor carries into the launch; hyperspace push-through on the drop; camera tilt up to the logo
+  Special    : hyperspace on the chorus downbeat (23.85 s)
+  Audio      : song-cut.m4a = "Run Away With Me" 0:41-1:13, 119 BPM, first beat 0.156 s
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+:root{ --purple:#9B4CE2; --base:#141318; --gold:#E6B54A; --ink:#EEE8F2; --mute:#A39BAD; --line:#3A3642; }
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;background:#000;overflow:hidden;color:var(--ink);font-family:"Unbounded",sans-serif}
+#filters{position:fixed;width:0;height:0}
+#stage{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%);overflow:hidden;background:var(--base)}
+#world{position:absolute;inset:0;will-change:transform}
+#bg{position:absolute;inset:-200px;width:2320px;height:1480px}
+.layer{position:absolute;inset:0}
+.hide{opacity:0;visibility:hidden}
+
+/* keycap */
+#key{left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;transform:perspective(1400px) rotateX(32deg) rotateZ(-10deg);transform-style:preserve-3d}
+#key .glow{position:absolute;left:-60px;right:-60px;top:330px;height:160px;border-radius:50%;background:radial-gradient(closest-side,rgba(230,181,74,.9),rgba(230,181,74,0));filter:blur(18px);opacity:0}
+#key .skirt{position:absolute;inset:0;border-radius:64px;background:linear-gradient(180deg,#2A2731,#1B1A20);transform:translateZ(-40px);box-shadow:0 60px 80px rgba(0,0,0,.6)}
+#key .cap{position:absolute;inset:0;border-radius:64px;background:linear-gradient(180deg,#34303C,#24222A);border:2px solid #4A4555;display:flex;align-items:center;justify-content:center}
+#key .dish{position:absolute;inset:44px;border-radius:44px;background:radial-gradient(120% 90% at 50% 20%,#3B3644,#26232C);border:1px solid #403B4A}
+#key .legend{position:relative;font-weight:600;font-size:190px;line-height:1;color:var(--ink)}
+#key .legend i{display:inline-block;width:.42em;height:.86em;background:var(--gold);vertical-align:-.06em;margin-left:.04em}
+
+/* typed line */
+#typed{left:0;right:0;top:50%;margin-top:-140px;text-align:center;font-family:"JetBrains Mono",monospace;font-weight:700;font-size:230px;line-height:280px;letter-spacing:-.04em;white-space:pre}
+.cur{display:inline-block;width:.6em;height:.86em;background:var(--gold);vertical-align:-.08em}
+
+/* launch shot */
+#arcsvg{position:absolute;inset:0}
+#flyfar{position:absolute;right:160px;top:170px;font-weight:600;font-size:150px;letter-spacing:-.03em}
+#hud{position:absolute;left:150px;top:150px}
+#wpm{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:260px;line-height:1;font-variant-numeric:tabular-nums;min-width:3ch;letter-spacing:-.04em}
+#wpm small{font-size:56px;color:var(--mute);margin-left:24px;letter-spacing:.1em}
+#chev{display:flex;gap:14px;margin-top:22px}
+#chev b{width:64px;height:64px;background:#2A2731;clip-path:polygon(0 0,55% 0,100% 50%,55% 100%,0 100%,45% 50%)}
+#contest{position:absolute;left:150px;bottom:150px;font-weight:500;font-size:84px;letter-spacing:-.02em}
+
+/* ranks */
+#ranksvg{position:absolute;inset:0}
+#topboard{position:absolute;left:0;right:0;top:150px;text-align:center;font-weight:600;font-size:120px;letter-spacing:-.03em}
+
+/* end card (sits above the ranks in world space: the camera tilts up to it) */
+#end{position:absolute;left:0;right:0;top:-1080px;height:1080px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#end img{width:760px;height:auto}
+#endline{margin-top:70px;font-family:"JetBrains Mono",monospace;font-weight:500;font-size:44px;letter-spacing:.06em;color:var(--ink);white-space:pre;min-height:1.2em}
+
+.grain{position:absolute;inset:-50%;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 80% 70% at 50% 50%,transparent 45%,rgba(0,0,0,.55) 90%,rgba(0,0,0,.8))}
+#fade{position:absolute;inset:0;background:#000;pointer-events:none}
+
+#ui{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:none;gap:12px;align-items:center;padding:10px 14px;background:#0e0d11;border:1px solid #333;font:13px "JetBrains Mono",monospace;color:#aaa;z-index:9}
+#ui.on{display:flex} #scrub{width:420px;accent-color:var(--gold)} #clock{min-width:6ch;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<svg id="filters"><defs></defs></svg>
+<div id="stage">
+  <div id="world">
+    <canvas id="bg" width="2320" height="1480"></canvas>
+
+    <div id="key" class="layer"><div class="glow"></div><div class="skirt"></div><div class="cap"><div class="dish"></div><span class="legend">k</span></div></div>
+
+    <div id="typed" class="layer hide"><span id="typedTxt"></span><span class="cur" id="cur1"></span></div>
+
+    <div id="launch" class="layer hide">
+      <svg id="arcsvg" viewBox="0 0 1920 1080">
+        <path id="arc" d="M 330 900 C 330 640, 520 470, 800 470 C 1180 470, 1360 300, 1780 150" fill="none" stroke="#9B4CE2" stroke-width="6" stroke-linecap="round"/>
+        <path id="arcDash" d="M 330 900 C 330 640, 520 470, 800 470 C 1180 470, 1360 300, 1780 150" fill="none" stroke="#EEE8F2" stroke-width="2" stroke-dasharray="2 18" opacity=".35"/>
+        <g id="ship">
+          <g id="plume"><polygon points="-26,-12 -26,12 -120,0" fill="#E6B54A"/><polygon points="-26,-6 -26,6 -80,0" fill="#141318"/></g>
+          <polygon points="-28,-16 18,-16 40,0 18,16 -28,16" fill="#141318" stroke="#EEE8F2" stroke-width="3"/>
+          <rect x="-20" y="-16" width="10" height="32" fill="#E6B54A"/>
+          <polygon points="-28,-16 -14,-16 -24,-32 -34,-32" fill="#EEE8F2"/>
+          <polygon points="-28,16 -14,16 -24,32 -34,32" fill="#EEE8F2"/>
+          <circle cx="16" cy="0" r="6" fill="#9B4CE2"/>
+        </g>
+      </svg>
+      <div id="flyfar">Fly far</div>
+      <div id="hud" class="hide"><div id="wpm"><span id="wpmN">040</span><small>WPM</small></div>
+        <div id="chev"><b></b><b></b><b></b><b></b><b></b></div></div>
+      <div id="contest" class="hide">Glyde typing contest</div>
+    </div>
+
+    <div id="ranks" class="layer hide">
+      <svg id="ranksvg" viewBox="0 0 1920 1080"></svg>
+      <div id="topboard">Top the board, win</div>
+      <div id="end"><img src="kreo-logo-white.png" alt="kreo"><div id="endline"><span id="endTxt"></span><span class="cur" id="cur2" style="height:.9em"></span></div></div>
+    </div>
+  </div>
+  <div class="grain" id="grain"></div>
+  <div class="vignette"></div>
+  <div id="fade"></div>
+</div>
+<div id="ui"><button id="pp">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0"><span id="clock">0.00</span></div>
+<audio id="song" src="song-cut.m4a" preload="auto"></audio>
+
+<script>
+/* ===== EVENT DETAILS: edit this one line for the end card ===== */
+const END_LINE = 'glyde typing contest · hosted by kreo';
+
+const $ = (s) => document.querySelector(s);
+const Q = new URLSearchParams(location.search);
+const W = 1920, H = 1080, DURATION = 32;
+const BPM = 119, B = 60 / BPM, B0 = 0.156;
+const b = (i) => B0 + i * B;                 // beat i in seconds; downbeats are i = 3, 7, 11, ...
+const DROP = b(47);                          // chorus downbeat 23.85 s
+
+/* deterministic PRNG: nothing on the render path reads the clock or Math.random */
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/* directional motion blur on text in/out (skill: all text entrances get blur) */
+const defs = $('#filters defs'); let fc = 0;
+function blurTween(tl, el, at, from, to, dur, ax = 1, ay = .08){
+  const id = 'mb' + (fc++), NS = 'http://www.w3.org/2000/svg';
+  const f = document.createElementNS(NS, 'filter'); f.id = id; f.setAttribute('x','-60%'); f.setAttribute('y','-60%'); f.setAttribute('width','220%'); f.setAttribute('height','220%');
+  const g = document.createElementNS(NS, 'feGaussianBlur'); g.setAttribute('stdDeviation', '0 0'); f.appendChild(g); defs.appendChild(f);
+  const o = { v: from };
+  tl.set(el, { filter: `url(#${id})` }, at);
+  tl.to(o, { v: to, duration: dur, ease: to > from ? 'power2.in' : 'power3.out', onUpdate(){ g.setAttribute('stdDeviation', `${(o.v*ax).toFixed(2)} ${(o.v*ay).toFixed(2)}`); } }, at);
+  tl.set(el, { filter: 'none' }, at + dur);
+}
+
+/* ===== world state driven by the timeline ===== */
+const S = { grid: .5, hyper: 0, travel: 0, shake: 0, flare: 0, ship: 0, wpm: 40, glowX: 0, cols: [0,0,0,0,0], gold: 0 };
+
+/* ===== background canvas: glows, grid, stars, hyperspace ===== */
+const cv = $('#bg'), ctx = cv.getContext('2d');
+const CW = cv.width, CH = cv.height, OX = 200, OY = 200;   // canvas overscans the stage so camera moves never show an edge
+const r1 = rng(7);
+const STARS = Array.from({ length: 360 }, () => ({ x: r1() * CW, y: r1() * CH, d: .2 + r1() * .8, ph: r1() * 6.28 }));
+const r2 = rng(99);
+const WARP = Array.from({ length: 520 }, () => { const a = r2() * 6.283, r = .05 + r2() * 1.5; return { x: Math.cos(a) * r, y: Math.sin(a) * r, s: r2(), c: r2() }; });
+
+function render(t){
+  ctx.globalAlpha = 1; ctx.fillStyle = '#141318'; ctx.fillRect(0, 0, CW, CH);
+  // flame glows from the banner corners, drifting slowly
+  const g1x = 120 + Math.sin(t * .31) * 90 + S.glowX, g1y = 140 + Math.cos(t * .27) * 60;
+  let g = ctx.createRadialGradient(g1x, g1y, 0, g1x, g1y, 900);
+  g.addColorStop(0, 'rgba(155,76,226,.42)'); g.addColorStop(1, 'rgba(155,76,226,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  const g2x = CW - 160 + Math.cos(t * .23) * 90 - S.glowX, g2y = CH - 140 + Math.sin(t * .29) * 70;
+  g = ctx.createRadialGradient(g2x, g2y, 0, g2x, g2y, 1000);
+  g.addColorStop(0, 'rgba(155,76,226,.36)'); g.addColorStop(1, 'rgba(155,76,226,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+
+  // breathing blueprint grid (one breath per bar)
+  if (S.grid > .01){
+    const breath = 1 + .025 * Math.sin(((t - B0) / (4 * B)) * 6.283), step = 96 * breath, cx = CW / 2, cy = CH / 2;
+    ctx.strokeStyle = `rgba(238,232,242,${.05 * S.grid})`; ctx.lineWidth = 1; ctx.beginPath();
+    for (let x = cx % step; x < CW; x += step){ ctx.moveTo(x, 0); ctx.lineTo(x, CH); }
+    for (let y = cy % step; y < CH; y += step){ ctx.moveTo(0, y); ctx.lineTo(CW, y); }
+    ctx.stroke();
+  }
+
+  // parallax stars
+  for (const s of STARS){
+    const x = ((s.x - t * 40 * s.d - S.travel * 900 * s.d) % CW + CW) % CW;
+    const tw = .45 + .55 * Math.abs(Math.sin(t * 1.3 + s.ph));
+    ctx.globalAlpha = (.25 + .6 * s.d) * tw * (1 - S.hyper * .8);
+    ctx.fillStyle = s.d > .93 ? '#E6B54A' : '#EEE8F2';
+    ctx.fillRect(x, s.y, 1.2 + s.d * 1.8, 1.2 + s.d * 1.8);
+  }
+  ctx.globalAlpha = 1;
+
+  // hyperspace: star streaks + octagonal tunnel, positions are a function of the tweened travel distance
+  if (S.hyper > .01){
+    const h = S.hyper, cx = CW / 2, cy = CH / 2, f = 900;
+    if (h > .6){ ctx.fillStyle = `rgba(20,19,24,${Math.min(.85, (h - .6) * 2.2)})`; ctx.fillRect(0, 0, CW, CH); }
+    if (h > .45){
+      const a = (h - .45) / .55, spin = S.travel * 1.4;
+      for (let i = 0; i < 14; i++){
+        const z = 1 - (((i / 14) + S.travel * 2.2) % 1); if (z < .04) continue;
+        const r = (.9 / z) * f * .32;
+        ctx.strokeStyle = i % 2 ? `rgba(155,76,226,${a * .7 * (1 - z)})` : `rgba(230,181,74,${a * .45 * (1 - z)})`;
+        ctx.lineWidth = 1.5 + (1 - z) * 3; ctx.beginPath();
+        for (let k = 0; k <= 8; k++){ const th = spin + k / 8 * 6.283; const px = cx + Math.cos(th) * r, py = cy + Math.sin(th) * r; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke();
+      }
+    }
+    for (const s of WARP){
+      const z = 1 - ((s.s + S.travel * 3) % 1); if (z < .02) continue;
+      const tail = Math.min(1, z + .03 + h * .12);
+      const x1 = cx + s.x / z * f * .6, y1 = cy + s.y / z * f * .6, x0 = cx + s.x / tail * f * .6, y0 = cy + s.y / tail * f * .6;
+      ctx.strokeStyle = s.c > .86 ? `rgba(230,181,74,${h * (1 - z)})` : s.c > .66 ? `rgba(155,76,226,${h * (1 - z)})` : `rgba(238,232,242,${h * (1 - z)})`;
+      ctx.lineWidth = .8 + (1 - z) * 3.2 * h; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+  }
+  // grain moves every 1/24 s, deterministically
+  const gf = Math.floor(t * 24), gr = rng(gf + 1);
+  $('#grain').style.transform = `translate(${(gr() * 240) | 0}px,${(gr() * 240) | 0}px)`;
+
+  // camera shake: high-frequency sines, never random
+  const sh = S.shake;
+  $('#world').style.translate = sh ? `${(Math.sin(t * 137.2) * sh).toFixed(2)}px ${(Math.cos(t * 111.7) * sh).toFixed(2)}px` : '0px 0px';
+
+  // ship along the arc
+  if (arcLen){
+    const at = Math.min(1, S.ship) * arcLen, p = arcEl.getPointAtLength(at), q = arcEl.getPointAtLength(Math.min(arcLen, at + 3));
+    shipEl.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${Math.atan2(q.y - p.y, q.x - p.x) * 57.2958}) scale(1.3)`);
+    plumeEl.setAttribute('transform', `scale(${(1 + .12 * Math.sin(t * 40)).toFixed(3)} 1)`);
+  }
+  for (const ty of TYPED){ const n = Math.max(0, Math.min(ty.str.length, Math.floor((t - ty.at) / ty.per + 1e-6) + (t >= ty.at ? 1 : 0))); const v = ty.str.slice(0, n); if (ty.el.textContent !== v) ty.el.textContent = v; }
+  // WPM counter + chevrons
+  $('#wpmN').textContent = String(Math.round(S.wpm)).padStart(3, '0');
+  // rank columns
+  drawRanks();
+}
+
+/* ===== isometric rank columns ===== */
+const RS = $('#ranksvg'), NS = 'http://www.w3.org/2000/svg';
+const COLS = [{ x: 560, rank: 4, h: 300 }, { x: 760, rank: 2, h: 470 }, { x: 960, rank: 1, h: 560, gold: true }, { x: 1160, rank: 3, h: 400 }, { x: 1360, rank: 5, h: 250 }];
+const colEls = COLS.map(() => { const gEl = document.createElementNS(NS, 'g'); RS.appendChild(gEl); return gEl; });
+function drawRanks(){
+  COLS.forEach((c, i) => {
+    const k = S.cols[i]; if (k < .001){ colEls[i].innerHTML = ''; return; }
+    const h = c.h * k, w = 70, d = 36, base = 900, x = c.x;
+    const gold = c.gold && S.gold > .5;
+    const top = gold ? '#F2CD78' : '#5C4A70', left = gold ? '#E6B54A' : '#3E3349', right = gold ? '#B48A33' : '#2C2535';
+    colEls[i].innerHTML =
+      `<polygon points="${x - w},${base - h} ${x},${base - h + d} ${x},${base + d} ${x - w},${base}" fill="${left}"/>` +
+      `<polygon points="${x},${base - h + d} ${x + w},${base - h} ${x + w},${base} ${x},${base + d}" fill="${right}"/>` +
+      `<polygon points="${x - w},${base - h} ${x},${base - h - d} ${x + w},${base - h} ${x},${base - h + d}" fill="${top}"/>` +
+      (h > 120 ? `<text x="${x - w / 2}" y="${base - h + d / 2 + 80}" text-anchor="middle" font-family="Unbounded" font-weight="700" font-size="44" fill="${gold ? '#141318' : '#EEE8F2'}">${String(c.rank).padStart(2, '0')}</text>` : '');
+  });
+}
+
+/* ===== timeline: the only place time is written ===== */
+const tl = gsap.timeline({ paused: true });
+const arcEl = $('#arc'), shipEl = $('#ship'), plumeEl = $('#plume'); let arcLen = 0;
+const rig = $('#world');
+
+// typed text is a pure function of time (seek/loop safe): render() writes it every frame
+const TYPED = [];
+function typeOn(el, str, at, per){ TYPED.push({ el, str, at, per }); }
+function blink(el, from, to){ for (let i = 0; b(i) < to; i++){ if (b(i) < from) continue; tl.set(el, { opacity: 1 }, b(i)); tl.set(el, { opacity: .15 }, b(i) + B / 2); } tl.set(el, { opacity: 1 }, to); }
+
+function build(){
+  arcLen = arcEl.getTotalLength();
+  tl.set('#fade', { opacity: 1 }, 0).to('#fade', { opacity: 0, duration: .9, ease: 'sine.out' }, 0);
+  tl.set(rig, { scale: 1, transformOrigin: '50% 50%' }, 0);
+  tl.set('#end img', { clipPath: 'inset(0 100% 0 0)' }, 0);
+
+  /* 0 - keycap in the dark; pressed on the downbeats */
+  tl.fromTo('#key', { y: 40, scale: .92 }, { y: 0, scale: 1, duration: 1.4, ease: 'power3.out', immediateRender: false }, 0);
+  for (const i of [3, 5]){
+    tl.to('#key .cap', { z: -26, duration: .07, ease: 'power2.in' }, b(i)).to('#key .cap', { z: 0, duration: .35, ease: 'back.out(3)' }, b(i) + .08);
+    tl.fromTo('#key .glow', { opacity: 1 }, { opacity: .25, duration: B * 1.6, ease: 'power2.out', immediateRender: false }, b(i));
+  }
+  // final press on b7 pushes the camera through the keycap's gold cursor
+  tl.to('#key .cap', { z: -26, duration: .07, ease: 'power2.in' }, b(7) - .3);
+  tl.to('#key .glow', { opacity: 1, duration: .1 }, b(7) - .3);
+  tl.to(rig, { scale: 5.5, duration: .3, ease: 'power3.in', transformOrigin: '56% 52%' }, b(7) - .3);
+  tl.set('#key', { autoAlpha: 0 }, b(7));
+  tl.set('#typed', { autoAlpha: 1 }, b(7));
+  tl.set(rig, { scale: 1.6, transformOrigin: '50% 50%' }, b(7));
+  tl.to(rig, { scale: 1, duration: 1, ease: 'power3.out' }, b(7));
+
+  /* b7 - "Type fast" typed on the 8th notes */
+  typeOn($('#typedTxt'), 'Type fast', b(7) + B / 2, B / 2);
+  blink($('#cur1'), b(16), b(17));
+  // b17: words blur out left, the cursor flies to the arc start and becomes the ship
+  tl.to('#typedTxt', { xPercent: -30, opacity: 0, duration: .4, ease: 'power2.in' }, b(17));
+  blurTween(tl, '#typedTxt', b(17), 0, 40, .45);
+  tl.to('#cur1', { x: -560, y: 330, scaleX: .2, scaleY: .14, duration: B * 2, ease: 'power3.inOut' }, b(17));
+  tl.set('#typed', { autoAlpha: 0 }, b(19));
+
+  /* b19 - launch along the k-curve; one continuous shot until the drop */
+  tl.set('#launch', { autoAlpha: 1 }, b(19));
+  tl.fromTo(arcEl, { strokeDasharray: `0 ${arcLen}` }, { strokeDasharray: `${arcLen} ${arcLen}`, duration: B * 4, ease: 'power2.inOut', immediateRender: false }, b(19));
+  tl.fromTo('#arcDash', { opacity: 0 }, { opacity: .35, duration: B * 2, immediateRender: false }, b(19));
+  tl.fromTo(S, { ship: 0 }, { ship: .78, duration: b(39) - b(19), ease: 'power1.inOut', immediateRender: false }, b(19));
+  tl.fromTo(S, { travel: 0 }, { travel: 2, duration: b(39) - b(19), ease: 'none', immediateRender: false }, b(19));
+  tl.fromTo('#flyfar', { opacity: 0, yPercent: 60 }, { opacity: 1, yPercent: 0, duration: .7, ease: 'power4.out', immediateRender: false }, b(21));
+  blurTween(tl, '#flyfar', b(21), 28, 0, .7, .1, 1);
+  tl.to('#flyfar', { opacity: 0, yPercent: -60, duration: .35, ease: 'power2.in' }, b(26));
+  blurTween(tl, '#flyfar', b(26), 0, 28, .4, .1, 1);
+  // live WPM climbs; one chevron lights per bar
+  tl.set('#hud', { autoAlpha: 1 }, b(27));
+  tl.fromTo('#hud', { x: -120, opacity: 0 }, { x: 0, opacity: 1, duration: .6, ease: 'power4.out', immediateRender: false }, b(27));
+  blurTween(tl, '#hud', b(27), 40, 0, .6);
+  tl.fromTo(S, { wpm: 40 }, { wpm: 124, duration: b(43) - b(27), ease: 'power1.in', immediateRender: false }, b(27));
+  [27, 31, 35, 39, 43].forEach((i, k) => tl.to(`#chev b:nth-child(${k + 1})`, { background: k >= 3 ? '#E6B54A' : '#EEE8F2', duration: .08 }, b(i)));
+  tl.set('#contest', { autoAlpha: 1 }, b(29));
+  tl.fromTo('#contest', { opacity: 0, xPercent: 18 }, { opacity: 1, xPercent: 0, duration: .7, ease: 'power4.out', immediateRender: false }, b(29));
+  blurTween(tl, '#contest', b(29), 40, 0, .7);
+  tl.fromTo(rig, { scale: 1 }, { scale: 1.1, duration: b(39) - b(19), ease: 'sine.inOut', transformOrigin: '60% 45%', immediateRender: false }, b(19));
+
+  /* b39 - pre-drop: stars stretch, ship heads for the centre, everything shakes */
+  tl.to('#contest', { opacity: 0, xPercent: -20, duration: .4, ease: 'power2.in' }, b(39));
+  blurTween(tl, '#contest', b(39), 0, 40, .45);
+  tl.to(S, { hyper: .42, duration: DROP - b(39), ease: 'power2.in' }, b(39));
+  tl.to(S, { travel: 3.2, duration: DROP - b(39), ease: 'power2.in' }, b(39));
+  tl.to(S, { ship: 1, duration: DROP - b(39), ease: 'power2.in' }, b(39));
+  tl.to(S, { shake: 9, duration: DROP - b(39), ease: 'power2.in' }, b(39));
+  tl.to('#wpm', { filter: 'blur(3px)', duration: DROP - b(39), ease: 'power2.in' }, b(39));
+  tl.to(['#arc', '#arcDash'], { opacity: 0, duration: B * 2 }, b(45));
+
+  /* DROP - the special moment: push through into hyperspace */
+  tl.to(rig, { scale: 3, duration: .3, ease: 'power3.in', transformOrigin: '50% 50%' }, DROP - .3);
+  tl.set('#launch', { autoAlpha: 0 }, DROP);
+  tl.set(rig, { scale: 1.8 }, DROP);
+  tl.to(rig, { scale: 1, duration: .9, ease: 'power3.out' }, DROP);
+  tl.set(S, { hyper: 1, shake: 3 }, DROP);
+  tl.to(S, { travel: 9, duration: b(53) - DROP, ease: 'none' }, DROP);
+  tl.to(S, { shake: 0, duration: B * 4 }, DROP);
+  tl.to(S, { hyper: 0, duration: B * 1.5, ease: 'power2.in' }, b(51) + B / 2);
+
+  /* b53 - out of the tunnel: rank columns rise one per beat, gold lands at 01 */
+  tl.set('#ranks', { autoAlpha: 1 }, b(53) - .05);
+  tl.set(rig, { scale: 1.5 }, b(53) - .05);
+  tl.to(rig, { scale: 1, duration: 1, ease: 'power3.out' }, b(53) - .05);
+  const order = [4, 0, 3, 1, 2]; // 5th, 4th, 3rd, 2nd, then 1st
+  order.forEach((ci, k) => tl.fromTo(S.cols, { [ci]: 0 }, { [ci]: 1, duration: .5, ease: 'back.out(1.7)', immediateRender: false }, b(53) + k * B));
+  tl.set(S, { gold: 1 }, b(57));
+  tl.fromTo('#topboard', { opacity: 0, yPercent: -60 }, { opacity: 1, yPercent: 0, duration: .7, ease: 'power4.out', immediateRender: false }, b(54) + B / 2);
+  blurTween(tl, '#topboard', b(54) + B / 2, 28, 0, .7, .1, 1);
+
+  /* b59 - camera tilts up from the board to the kreo end card */
+  const TILT = b(58) + B / 2;
+  tl.to('#topboard', { opacity: 0, yPercent: -50, duration: .3, ease: 'power2.in' }, TILT - .1);
+  blurTween(tl, '#topboard', TILT - .1, 0, 28, .35, .1, 1);
+  tl.to('#ranks', { y: 1080, duration: .6, ease: 'power3.inOut' }, TILT);
+  tl.set(S, { grid: .25 }, TILT);
+  tl.fromTo('#end img', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: .6, ease: 'power3.inOut', immediateRender: false }, TILT + .45);
+  typeOn($('#endTxt'), END_LINE, TILT + .85, .02);
+  tl.to('#fade', { opacity: 1, duration: .6, ease: 'sine.in' }, DURATION - .6);
+  tl.to({}, { duration: .01 }, DURATION - .01);
+}
+
+/* ===== glue ===== */
+const stage = $('#stage');
+const fit = () => { const s = Math.min(innerWidth / W, innerHeight / H); stage.style.transform = `translate(-50%,-50%) scale(${s})`; };
+addEventListener('resize', fit); fit();
+const song = $('#song'), useAudio = !Q.has('clean');
+const seek = (t) => { tl.pause(); tl.time(t, false); render(t); };
+window.OPENER = { W, H, tl, DURATION, seek, ready: false };
+
+let scrubbing = false;
+(function frame(){ const t = tl.time(); render(t); $('#clock').textContent = t.toFixed(2); if (!scrubbing) $('#scrub').value = String(t / DURATION * 1000); requestAnimationFrame(frame); })();
+function start(){ tl.play(0); if (useAudio){ song.currentTime = 0; return song.play(); } return Promise.resolve(); }
+tl.eventCallback('onComplete', () => { start(); });                          // loop
+gsap.ticker.add(() => { if (useAudio && !tl.paused() && !song.paused && Math.abs(song.currentTime - tl.time()) > .08) tl.time(song.currentTime); }); // audio is the master clock
+addEventListener('keydown', (e) => { if (e.code === 'Space'){ e.preventDefault(); tl.paused() ? (tl.play(), useAudio && song.play()) : (tl.pause(), song.pause()); } if (/^[rR]$/.test(e.key)) start(); if (/^[hH]$/.test(e.key)) $('#ui').classList.toggle('on'); });
+$('#pp').onclick = () => { tl.paused() ? (tl.play(), useAudio && song.play()) : (tl.pause(), song.pause()); };
+$('#scrub').addEventListener('pointerdown', () => { scrubbing = true; tl.pause(); song.pause(); });
+addEventListener('pointerup', () => scrubbing = false);
+$('#scrub').addEventListener('input', () => { const t = $('#scrub').value / 1000 * DURATION; seek(t); song.currentTime = t; });
+if (Q.has('debug')) $('#ui').classList.add('on');
+
+document.fonts.ready.then(() => {
+  build();
+  seek(0);
+  window.OPENER.ready = true;
+  if (Q.has('clean')) return;
+  // with sound: try to play; if the browser blocks autoplay, hold frame 0 and start on the first gesture
+  start().catch(() => { tl.pause(0); const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); start(); }; addEventListener('pointerdown', go); addEventListener('keydown', go); });
+});
+</script>
+</body>
+</html>
