@@ -34,7 +34,7 @@ export default function Hyperspace({ intensity, vx, vy, rate = 1 }: { intensity:
       last = now;
       cur += (target.current - cur) * Math.min(1, dt * rateRef.current * (target.current > cur ? 2.2 : 3.5));
       const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
-      if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       if (cur < 0.01) {

@@ -79,6 +79,8 @@ function startCrackle() {
 
 function tick() {
   const c = ctx!;
+  // a background tab can stall this timer for minutes: skip ahead instead of firing every missed bar at once
+  if (nextBar < c.currentTime) nextBar = c.currentTime + 0.05;
   while (nextBar < c.currentTime + 1.5) { scheduleBar(nextBar, barIdx++); nextBar += BAR; }
 }
 

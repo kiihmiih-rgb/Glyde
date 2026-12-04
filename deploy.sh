@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Glyde and runs it on the VPS as the `glyde` systemd service (port 6200).
+# Builds Glyde and runs it on the VPS as the `glyde` systemd service on 127.0.0.1:6200 (Caddy serves it publicly).
 # Safe to re-run: the database in /opt/glyde/data and the generated .env are kept.
 # The promo/ folder (video + commercial song) is NOT uploaded.
 set -e
@@ -22,12 +22,15 @@ tar -xzf /root/glyde.tgz -C "$APP"
 rm /root/glyde.tgz
 # first deploy only: a random session secret that never leaves the server
 if [ ! -f "$APP/.env" ]; then
-  printf 'GLYDE_SECRET=%s\nPORT=%s\nGLYDE_DB=data/glyde.db\nGLYDE_INSECURE_COOKIE=1\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" "$PORT" > "$APP/.env"
+  printf 'GLYDE_SECRET=%s\nPORT=%s\nGLYDE_DB=data/glyde.db\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" "$PORT" > "$APP/.env"
 fi
+sed -i '/GLYDE_INSECURE_COOKIE/d' "$APP/.env"   # leftover from the account version
 cd "$APP" && npm ci --omit=dev --silent
 chown -R root:root "$APP"
 chown root:glyde "$APP/.env" && chmod 640 "$APP/.env"
 chown -R glyde:glyde "$APP/data"
+# player phones/emails live here: only the glyde user may read them (this server hosts other projects too)
+chmod 700 "$APP/data" && find "$APP/data" -type f -exec chmod 600 {} +
 # missions are upserted every deploy; no sample pilots on the real board
 runuser -u glyde -- env $(grep -v '^#' "$APP/.env" | xargs) node --disable-warning=ExperimentalWarning server/seed.ts --missions-only
 
@@ -41,6 +44,8 @@ Wants=network-online.target
 User=glyde
 WorkingDirectory=$APP
 EnvironmentFile=$APP/.env
+Environment=NODE_ENV=production
+UMask=0077
 ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.ts --prod
 Restart=always
 RestartSec=2
@@ -49,6 +54,14 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 ReadWritePaths=$APP/data
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]
 WantedBy=multi-user.target
@@ -60,4 +73,5 @@ sleep 3
 systemctl is-active glyde
 journalctl -u glyde -n 5 --no-pager -o cat
 curl -s -o /dev/null -w 'http %{http_code}\n' "http://127.0.0.1:$PORT/api/leaderboard"
+ss -ltn | grep ":$PORT " | awk '{print "listening on " $4}'   # should be 127.0.0.1 only
 REMOTE

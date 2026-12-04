@@ -59,14 +59,14 @@ export default function Debrief({ run, onNext }: { run: RunRecord; onNext: () =>
         initial={{ y: '110%' }} animate={{ y: 0 }} exit={{ y: '110%' }} transition={drawer}>
         <div className="mb-5 flex items-center gap-4 px-2">
           <h2 className="condensed engrave text-balance text-3xl font-bold">{f.breached ? 'Hull Breach!' : f.timedOut ? 'Time’s Up!' : 'You Landed!'}</h2>
-          <span className={`sticker -rotate-3 text-sm ${f.breached ? '!bg-alert' : ''}`}>{f.breached ? 'SO CLOSE' : place === 1 && field ? 'NEW #1' : `#${place} RIGHT NOW`}</span>
+          <span className={`sticker -rotate-3 text-sm ${f.breached ? '!bg-alert' : ''}`}>{f.breached ? 'SO CLOSE' : (result?.rank ?? place) === 1 && (result || field) ? 'NEW #1' : `#${result?.rank ?? place} RIGHT NOW`}</span>
           {run.ghostBeaten && <span className="sticker rotate-2 text-sm">BOOTH RECORD</span>}
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[7fr_5fr]">
           <div className="screen">
             {board
-              ? <RankMonument rows={board} callsign={run.name} sector="LEADERBOARD" />
+              ? <RankMonument rows={board} myId={result?.id ?? -1} sector="LEADERBOARD" />
               : <div ref={replayRef}><FlightReplay run={run} /></div>}
           </div>
 

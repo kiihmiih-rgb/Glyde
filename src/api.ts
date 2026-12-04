@@ -5,7 +5,7 @@ export type BoardRow = {
   id: number; mission_score: number; thrust_wpm: number; accuracy: number; hull_integrity: number; max_warp_streak: number;
   status: 'COMPLETED' | 'HULL_BREACH'; completed_at: string; callsign: string; patch_seed: string; sector_code: string; title: string;
 };
-export type EntryResult = { score: number; parts: ScoreParts; wpm: number; accuracy: number; rank: number; total: number };
+export type EntryResult = { id: number; score: number; parts: ScoreParts; wpm: number; accuracy: number; rank: number; total: number };
 export type Contact = { name: string; phone: string; email: string; consent: boolean };
 
 /** error carrying the server's JSON body (e.g. the existing rank on "already played") */

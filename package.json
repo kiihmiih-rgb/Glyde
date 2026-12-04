@@ -14,7 +14,9 @@
     "test": "node --test shared/engine.test.ts server/dedupe.test.ts",
     "typecheck": "tsc --noEmit",
     "export": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server/export.ts",
-    "db:samples": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server/seed.ts --samples"
+    "db:samples": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server/seed.ts --samples",
+    "allow-retry": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env server/retry.ts",
+    "smoke": "node test/smoke.mjs"
   },
   "engines": {
     "node": ">=22.18"

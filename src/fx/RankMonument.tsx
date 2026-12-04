@@ -12,8 +12,9 @@ const PODIUM = [3, 1, 0, 2, 4]; // board indices, left to right: 4th, 2nd, 1st, 
 
 type Col = { row: BoardRow; rank: number; me: boolean };
 
-export default function RankMonument({ rows, callsign, sector }: { rows: BoardRow[]; callsign: string; sector: string }) {
-  const myIdx = rows.findIndex((r) => r.callsign === callsign);
+// the player is found by their entry id, never by name: two players can share a name
+export default function RankMonument({ rows, myId, sector }: { rows: BoardRow[]; myId: number; sector: string }) {
+  const myIdx = rows.findIndex((r) => r.id === myId);
   const cols: Col[] = PODIUM.filter((i) => i < rows.length).map((i) => ({ row: rows[i], rank: i + 1, me: i === myIdx }));
   if (myIdx >= 5) cols.push({ row: rows[myIdx], rank: myIdx + 1, me: true });
   const top = Math.max(1, ...cols.map((c) => c.row.mission_score));
@@ -38,7 +39,7 @@ export default function RankMonument({ rows, callsign, sector }: { rows: BoardRo
           {cols.map((c, i) => {
             const x = -span / 2 + i * (W + GAP) + (c.me && myIdx >= 5 ? GAP : 0) + W / 2;
             const h = MIN_H + (c.row.mission_score / top) * (MAX_H - MIN_H);
-            return <Column key={c.row.callsign} col={c} x={x} h={h} delay={riseDelay(c)} />;
+            return <Column key={c.row.id} col={c} x={x} h={h} delay={riseDelay(c)} />;
           })}
         </motion.div>
       </div>
