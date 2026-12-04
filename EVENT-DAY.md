@@ -4,11 +4,11 @@ For the people running the booth. You don't need any technical knowledge.
 
 ## Setup (10 minutes before opening)
 
-1. Connect the booth laptop to **Wi-Fi**. Some mobile hotspots block the game's address.
-2. Open **http://147.93.28.61:1212** in Chrome. Type the `http://` part; don't let the browser change it to `https://`.
+1. Connect the booth laptop to the internet (Wi-Fi or a phone hotspot both work).
+2. Open **http://147.93.28.61** in Chrome. Type the `http://` part; don't let the browser change it to `https://`.
 3. Press **F11** for full screen.
 4. Turn the **MUSIC** switch (top right) on or off. **KEY SOUNDS** turns the typing clicks on or off.
-5. Optional: open http://147.93.28.61:1212/#board on a second screen or TV to show the live leaderboard.
+5. Optional: open http://147.93.28.61/#board on a second screen or TV to show the live leaderboard.
 
 ## How a player plays
 
@@ -30,7 +30,7 @@ For the people running the booth. You don't need any technical knowledge.
 
 | Problem | What to do |
 |---|---|
-| Page won't open on a phone | Switch to Wi-Fi. Mobile data sometimes blocks this address. |
+| Page won't open | Check the address is exactly `http://147.93.28.61` (with `http://`, not `https://`). |
 | "You've Already Played Before" | That phone or email already has a score. It's one try per person, so show them their saved rank. |
 | "Couldn't Save Your Score" | Press **Try Again**. If it keeps failing, check the internet connection. |
 | "This run expired" | The run was left open for more than 30 minutes. Press Next Player. The player may need `allow-retry` to play again. |

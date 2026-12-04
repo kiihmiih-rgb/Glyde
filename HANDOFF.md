@@ -1,6 +1,6 @@
 # Handoff: Kreo Glyde
 
-Status as of **4 December 2026**: built, security-hardened, deployed and live at **http://147.93.28.61:1212**. The leaderboard is empty, ready for launch.
+Status as of **4 December 2026**: built, security-hardened, deployed and live at **http://147.93.28.61**. The leaderboard is empty, ready for launch.
 
 Start with [README.md](README.md) for setup, scoring and the code map. This file covers what the code doesn't tell you: how production is wired up, the decisions behind it, and what's still open.
 
@@ -11,11 +11,11 @@ Start with [README.md](README.md) for setup, scoring and the code map. This file
 | Thing | Value |
 |---|---|
 | Server | VPS `147.93.28.61`, SSH as `root` with a key (no password in this repo) |
-| Public URL | `http://147.93.28.61:1212` (plain HTTP, no domain yet) |
+| Public URL | `http://147.93.28.61` (plain HTTP, no domain yet) |
 | App folder | `/opt/glyde` (code), `/opt/glyde/data/glyde.db` (SQLite database) |
 | Service | systemd unit `glyde`, runs as user `glyde`, `node server/index.ts --prod` on **127.0.0.1:6200**. Only Caddy can reach it; the port is closed to the internet. |
 | Secrets | `/opt/glyde/.env` (generated on the first deploy; holds `GLYDE_SECRET`). Never copied off the server. |
-| Web server | **Caddy** (shared with other sites on this VPS) forwards port **1212 → 6200** |
+| Web server | **Caddy** (shared with other sites on this VPS) forwards port **80** (main link, no port number) and port **1212** (old link, kept as a backup) **→ 6200** |
 | Node | 22.x on the VPS (≥ 22.18 needed for `node:sqlite` + TypeScript stripping) |
 
 **Separate from the Kreo Discord bot.** The bot lives in `/opt/kreo-bot` and keeps its data in JSON files. Glyde has its own folder, database and service, and neither one touches the other.
@@ -30,12 +30,16 @@ http://:1212 {
 	encode gzip
 	reverse_proxy 127.0.0.1:6200
 }
+http://147.93.28.61 {
+	encode gzip
+	reverse_proxy 127.0.0.1:6200
+}
 # glyde-end
 ```
 
 After editing, run `caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`, then `systemctl reload caddy`. Back up the file first (`cp Caddyfile Caddyfile.bak-glyde-$(date +%s)`).
 
-**Known network issue:** some mobile and office networks (Airtel mobile data was seen doing this) drop connections to non-standard ports like 1212. The server answers, but the reply never reaches the phone. If players can't open the site, ask them to use Wi-Fi. The permanent fix is to serve it on port 80/443. That is a one-line Caddy change (`http://147.93.28.61 { … }`), or better, a domain with automatic HTTPS (`glyde.example.com { reverse_proxy 127.0.0.1:6200 }`). The owner chose to keep port 1212 only.
+**Why port 80:** some mobile and office networks (Airtel mobile data was seen doing this) drop connections to non-standard ports like 1212, so the main link is on port 80, which every network allows. Port 443 (HTTPS) needs a domain; the owner chose to stay on plain HTTP for now (see open items).
 
 ### Deploying
 
@@ -91,7 +95,7 @@ Wiping both tables also lets everyone play again: the one-try check looks at sav
 | `.env` | **Secret.** Holds `GLYDE_SECRET` and `PORT=6200` | `/opt/glyde/.env` |
 | `glyde.db.bak-1796136866` | Pre-launch backup (2 old test entries) | keep somewhere safe; not needed to run |
 | `glyde.service` | systemd unit (deploy.sh recreates it anyway) | `/etc/systemd/system/glyde.service` |
-| `Caddyfile-glyde-block.txt` | The Caddy block that serves port 1212 | append to `/etc/caddy/Caddyfile` |
+| `Caddyfile-glyde-block.txt` | The Caddy block that serves ports 80 and 1212 (replace the IP in it with the new one) | append to `/etc/caddy/Caddyfile` |
 
 Steps (Ubuntu/Debian; needs **Node 22.18+** and Caddy):
 
@@ -108,16 +112,16 @@ mkdir -p /opt/glyde/data
 # 2. from this folder on your PC: deploy to the new address (keeps the .env and data you just placed)
 VPS=root@NEW_IP bash deploy.sh
 
-# 3. on the NEW server: serve it on port 1212 (or a domain, see section 3)
+# 3. on the NEW server: serve it on port 80 and 1212 (or a domain, see section 3); change 147.93.28.61 to NEW_IP in the block first
 cat server-backup/Caddyfile-glyde-block.txt >> /etc/caddy/Caddyfile   # after copying it over
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && systemctl reload caddy
-#    open the port if a firewall is on:  ufw allow 1212/tcp
+#    open the ports if a firewall is on:  ufw allow 80/tcp && ufw allow 1212/tcp
 
 # 4. check
-curl -s http://NEW_IP:1212/api/leaderboard
+curl -s http://NEW_IP/api/leaderboard
 ```
 
-Then point the booth at `http://NEW_IP:1212`, update the address in README.md and EVENT-DAY.md, and change the default `VPS=` line at the top of `deploy.sh`. Keep the **same `.env`** so the secret stays the same. A new secret only matters to players who are mid-run at the moment you switch: their run tickets stop working.
+Then point the booth at `http://NEW_IP`, update the address in README.md and EVENT-DAY.md, and change the default `VPS=` line at the top of `deploy.sh`. Keep the **same `.env`** so the secret stays the same. A new secret only matters to players who are mid-run at the moment you switch: their run tickets stop working.
 
 ---
 
@@ -174,8 +178,8 @@ Then point the booth at `http://NEW_IP:1212`, update the address in README.md an
 3. Start again with the same phone written differently. It should show "You've Already Played Before" on the form.
 4. Check that the leaderboard shows names only, with no phone or email.
 5. `npm run smoke -- http://localhost:5173` runs 20 API checks in about 35 seconds. They cover validation, one-try-at-start, tampered, instant and superhuman runs, a real timed save, no re-use, and no data leaks.
-6. `bash deploy.sh` should print `active`, `http 200` and `listening on 127.0.0.1:6200`. Then open http://147.93.28.61:1212.
-7. Optional: `npm run smoke -- http://147.93.28.61:1212` against the live site. Then remove its test player:
+6. `bash deploy.sh` should print `active`, `http 200` and `listening on 127.0.0.1:6200`. Then open http://147.93.28.61.
+7. Optional: `npm run smoke -- http://147.93.28.61` against the live site. Then remove its test player:
    ```bash
    cd /opt/glyde && runuser -u glyde -- node -e "const d=new (require('node:sqlite').DatabaseSync)('data/glyde.db'); for (const t of ['entries','starts']) d.prepare(\"DELETE FROM \"+t+\" WHERE name LIKE 'Test %' AND email LIKE 't%@example.com'\").run()"
    ```

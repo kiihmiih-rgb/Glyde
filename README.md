@@ -2,8 +2,8 @@
 
 A walk-up typing contest for a Kreo event booth, with a space theme. A player enters their name, phone and email, then types a random paragraph for **30 seconds**. Their score goes on a live leaderboard. **One try per person.**
 
-- Live: **http://147.93.28.61:1212**
-- Leaderboard: http://147.93.28.61:1212/#board (also the "Leaderboard" button)
+- Live: **http://147.93.28.61**
+- Leaderboard: http://147.93.28.61/#board (also the "Leaderboard" button)
 - Other docs: [HANDOFF.md](HANDOFF.md) (for the next developer) and [EVENT-DAY.md](EVENT-DAY.md) (for booth staff)
 
 ## Quick start (local)
